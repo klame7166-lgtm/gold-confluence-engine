@@ -8,6 +8,19 @@ export const handler = async (event) => {
     return { statusCode: 204, headers, body: "" };
   }
 
+  const q = event.queryStringParameters || {};
+  const wantsNotify = q.notify === "1" || q.test === "1";
+
+  // إرسال Telegram مسموح فقط لمن يملك المفتاح السري
+  const secret = process.env.NOTIFY_SECRET;
+  if (wantsNotify && (!secret || q.key !== secret)) {
+    return {
+      statusCode: 401,
+      headers,
+      body: JSON.stringify({ error: "Unauthorized" }),
+    };
+  }
+
   const apiKey = process.env.TWELVEDATA_API_KEY;
   if (!apiKey) {
     return {
@@ -18,13 +31,12 @@ export const handler = async (event) => {
   }
 
   try {
-    const q = event.queryStringParameters || {};
     const url = `https://api.twelvedata.com/price?symbol=XAU/USD&apikey=${encodeURIComponent(apiKey)}`;
     const res = await fetch(url);
     const data = await res.json();
     const price = Number(data.price);
 
-    if (!Number.isFinite(price)) {
+    if (!Number.isFinite(price) || price <= 0) {
       return {
         statusCode: 503,
         headers,
@@ -33,7 +45,7 @@ export const handler = async (event) => {
     }
 
     let telegram = "skipped";
-    if (q.notify === "1" || q.test === "1") {
+    if (wantsNotify) {
       const token = process.env.TELEGRAM_BOT_TOKEN;
       const chatId = process.env.TELEGRAM_CHAT_ID;
       if (!token || !chatId) {
@@ -62,10 +74,11 @@ export const handler = async (event) => {
       }),
     };
   } catch (err) {
+    console.error(err);
     return {
       statusCode: 500,
       headers,
-      body: JSON.stringify({ error: err.message || "Request failed" }),
+      body: JSON.stringify({ error: "Request failed" }),
     };
   }
 };

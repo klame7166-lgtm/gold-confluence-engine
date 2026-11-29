@@ -4,7 +4,7 @@
 //   TWELVEDATA_API_KEY   required
 //   TELEGRAM_BOT_TOKEN   optional
 //   TELEGRAM_CHAT_ID     optional
-//   NOTIFY_SECRET        optional (if set, requires ?key=NOTIFY_SECRET to send Telegram alerts)
+//   NOTIFY_SECRET        optional (if set, requires ?key=...)
 //   ALLOWED_ORIGIN       optional
 
 const SYMBOL = "XAU/USD";
@@ -17,11 +17,11 @@ const NOTIFY_COOLDOWN_MS = 5 * 60 * 1000;
 const cache = new Map();
 let lastNotifyAt = 0;
 
-// Approximate gold spot hours (UTC): closed from Fri 22:00 until Sun 23:00.
+// Approximate gold spot hours (UTC): closed weekends (Sat + Fri evening)
 function isMarketClosed(now = new Date()) {
   const day = now.getUTCDay();
   const hour = now.getUTCHours();
-  return day === 6 || (day === 5 && hour >= 22) || (day === 0 && hour < 23);
+  return day === 6 || (day === 5 && hour >= 22) || (day === 0 && hour < 22);
 }
 
 async function fetchJson(url, options = {}) {
